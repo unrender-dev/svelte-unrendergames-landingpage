@@ -16,6 +16,7 @@
   } from "./modalStore.js";
   import { registerRenderer, unregisterRenderer } from "./debugStore.js";
   import InnerMediaCarousel from "./InnerMediaCarousel.svelte";
+  import { portal } from "./portal.js";
 
   // Componentes pesados dos slides: só baixam/montam quando o slide chega perto
   // (cada um cria seu próprio renderer/modelos). Antes TODOS montavam no load.
@@ -26,8 +27,63 @@
     plane: () => import("./PlaneGame.svelte"),
     web: () => import("./WebInterativa.svelte"),
     modelagem: () => import("./Modelagem3DCarouselItem.svelte"),
+    fortnite: () => import("./FortniteDancer.svelte"),
+    roblox: () => import("./RobloxPlayground.svelte"),
   };
   const lazyCache = {};
+
+  // Dançarino do Fortnite no slide (mesmo componente/interação da página /fortnite).
+  // 1) Cabe embaixo dos botões no tamanho da página (até 450px): fica ali, como na página.
+  // 2) Sem espaço (mobile/telas baixas): vai para o canto inferior da imagem do slide,
+  //    sobrepondo-a, como o personagem sobrepõe o conteúdo na página mobile.
+  function fitDancer(node) {
+    const col = node.parentElement.parentElement; // coluna de texto
+    const wrap = node.parentElement;
+    const OVERLAP = 0.18; // topo do canvas é vazio (cabeça começa ~18% abaixo)
+    const MIN_BELOW = 260;
+    const fit = () => {
+      node.style.width = node.style.height = "";
+      Object.assign(wrap.style, { marginTop: "0px", top: "", left: "", right: "" });
+      const r = col.getBoundingClientRect();
+      if (!r.height) return;
+      const natural = node.getBoundingClientRect().height;
+      const ratio = node.offsetWidth / natural || 1;
+      const dots = document.querySelector('[aria-label="Go to slide"]')?.parentElement;
+      const floor = Math.min(window.innerHeight, dots?.getBoundingClientRect().top || Infinity);
+      // -24: folga para o "flutuar" (+15px) e o rótulo "B ou Clique"
+      const below = Math.min(natural, (floor - r.bottom - 24) / (1 - OVERLAP));
+      const media = col.parentElement.querySelector(".media-container");
+      const m = media?.getBoundingClientRect();
+
+      let size;
+      if (below >= MIN_BELOW || !m?.height) {
+        size = Math.max(MIN_BELOW, below);
+        wrap.style.marginTop = -Math.round(size * OVERLAP) + "px";
+      } else {
+        size = Math.round(Math.max(200, Math.min(natural, 300, window.innerHeight * 0.4)));
+        const w = size * ratio;
+        const mobile = window.innerWidth < 768;
+        // mobile: canto inferior esquerdo da imagem; desktop: canto inferior direito
+        let left = mobile ? m.left - r.left - w * 0.15 : m.right - r.left - w * 0.55;
+        // nunca sai da tela (8px de margem)
+        left = Math.min(Math.max(left, 8 - r.left), window.innerWidth - 8 - w - r.left);
+        const top = m.bottom - r.top - size * (mobile ? 0.62 : 0.75);
+        Object.assign(wrap.style, { top: top + "px", left: left + "px", right: "auto" });
+      }
+      node.style.height = size + "px";
+      node.style.width = Math.round(size * ratio) + "px";
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(col);
+    window.addEventListener("resize", fit);
+    fit();
+    return {
+      destroy() {
+        ro.disconnect();
+        window.removeEventListener("resize", fit);
+      },
+    };
+  }
   function loadSlideComponent(key) {
     return (lazyCache[key] ??= lazySlide[key]().then((m) => m.default));
   }
@@ -278,6 +334,7 @@
     },
     {
       title: "FORTNITE",
+      overlay: "fortnite", // mesmo personagem/emotes da página /fortnite
       tagline: "Sua marca dentro do Battle Royale",
       description:
         "Ilhas criativas e experiências imersivas no Fortnite para engajar milhões de jogadores globalmente.",
@@ -299,6 +356,7 @@
     },
     {
       title: "ROBLOX",
+      overlay: "roblox", // mesmo boneco jogável da página /roblox
       tagline: "Sua marca no Metaverso",
       description:
         "Mapas e experiências imersivas no Roblox para engajamento massivo com o público jovem.",
@@ -1294,7 +1352,7 @@
                 <div class="w-full h-full pointer-events-auto absolute inset-0 block">
                   {#if loadedSlides[index]}
                     {#await loadSlideComponent("web") then Comp}
-                      <svelte:component this={Comp} />
+                      <svelte:component this={Comp} fit />
                     {/await}
                   {/if}
                 </div>
@@ -1537,7 +1595,7 @@
 
           <!-- Text Content -->
           <div
-            class="pointer-events-auto w-full md:w-[calc(50%-1.5rem)] flex-shrink-0 space-y-3 sm:space-y-4 md:space-y-6 lg:space-y-8 max-w-2xl flex flex-col items-end text-right"
+            class="pointer-events-auto w-full md:w-[calc(50%-1.5rem)] flex-shrink-0 space-y-3 sm:space-y-4 md:space-y-6 lg:space-y-8 max-w-2xl flex flex-col items-end text-right relative"
           >
             <!-- Title -->
             <div class="space-y-4 flex flex-col items-end">
@@ -1568,7 +1626,7 @@
 
             <!-- Buttons -->
             <div
-              class="flex flex-wrap gap-2 sm:gap-3 md:gap-4 items-center justify-end pt-3 sm:pt-4"
+              class="flex flex-wrap gap-2 sm:gap-3 md:gap-4 items-center justify-end pt-3 sm:pt-4 relative z-40"
             >
               {#each slide.buttons as button}
                 {#if button.style === "primary"}
@@ -1595,7 +1653,35 @@
                 {/if}
               {/each}
             </div>
+
+            <!-- Personagem da página /fortnite: logo abaixo do texto, como lá -->
+            {#if slide.overlay === "fortnite" && loadedSlides[index]}
+              <div
+                class="home-dancer absolute z-30 pointer-events-none right-0 top-full"
+              >
+                <div
+                  use:fitDancer
+                  class="relative w-[270px] h-[315px] md:w-[315px] md:h-[405px] lg:w-[400px] lg:h-[400px] xl:w-[450px] xl:h-[450px] pointer-events-auto"
+                  role="presentation"
+                  on:mouseenter={stopAutoplay}
+                  on:mouseleave={startAutoplay}
+                >
+                  {#await loadSlideComponent("fortnite") then Comp}
+                    <svelte:component this={Comp} isActive={index === currentSlide} on:interact={stopAutoplay} />
+                  {/await}
+                </div>
+              </div>
+            {/if}
           </div>
+
+          <!-- Interações das páginas /fortnite e /roblox, por cima do slide (mídia original mantida) -->
+          {#if slide.overlay === "roblox" && loadedSlides[index]}
+            <div use:portal>
+              {#await loadSlideComponent("roblox") then Comp}
+                <svelte:component this={Comp} fullscreen controlsBottom={96} isActive={index === currentSlide} on:interact={stopAutoplay} />
+              {/await}
+            </div>
+          {/if}
         </div>
       {/each}
     </div>
@@ -1676,6 +1762,9 @@
     font-family: "Montserrat", "Roboto", sans-serif;
     font-weight: 700;
     letter-spacing: 0.08em;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
 
   .slide-tagline {
@@ -1853,7 +1942,8 @@
       max-width: 480px !important;
     }
     .slide-title {
-      font-size: clamp(1.8rem, 4vh + 0.8rem, 3.2rem) !important;
+      /* altura E largura: palavras longas (GAMIFICAÇÃO) cabem no celular */
+      font-size: min(clamp(1.8rem, 4vh + 0.8rem, 3.2rem), 8.5vw) !important;
     }
     .slide-tagline {
       font-size: clamp(0.95rem, 2vh + 0.4rem, 1.5rem) !important;
@@ -1880,7 +1970,7 @@
       max-width: 380px !important;
     }
     .slide-title {
-      font-size: clamp(1.4rem, 3.5vh + 0.5rem, 2.2rem) !important;
+      font-size: min(clamp(1.4rem, 3.5vh + 0.5rem, 2.2rem), 8.5vw) !important;
     }
     .slide-tagline {
       font-size: clamp(0.85rem, 1.8vh + 0.3rem, 1.2rem) !important;
@@ -1953,6 +2043,32 @@
   @media (max-width: 767px) {
     :global(.carousel-nav) {
       bottom: 0.5rem !important;
+    }
+  }
+
+  /* Mesmo "flutuar" do .dance-gif da página /fortnite (gsap y +=15, 4s yoyo) */
+  .home-dancer > div {
+    animation: home-dancer-float 4s ease-in-out 0.5s infinite alternate;
+  }
+  @keyframes home-dancer-float {
+    to {
+      transform: translateY(15px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-dancer > div {
+      animation: none;
+    }
+  }
+
+  /* Reserva a faixa dos botões flutuantes (WhatsApp/Portfólio) à direita, só
+     enquanto o conteúdo (max-w-7xl) chega perto da borda: nada fica atrás deles. */
+  .carousel-content {
+    padding-right: max(1rem, calc(var(--fab-gutter) - max(0px, (100vw - 80rem) / 2)));
+  }
+  @media (min-width: 768px) {
+    .carousel-content {
+      padding-right: max(2rem, calc(var(--fab-gutter) - max(0px, (100vw - 80rem) / 2)));
     }
   }
 </style>

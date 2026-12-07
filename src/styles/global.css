@@ -2,6 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Botões flutuantes (WhatsApp/Portfólio, GlobalFabs.svelte): tamanho e a faixa
+   que ocupam na direita. Conteúdo que encosta na borda direita usa --fab-gutter
+   para não ficar escondido atrás deles. */
+:root {
+  --fab-size: 48px;
+  --fab-edge: 12px;
+  --fab-gap: 14px;
+  --fab-gutter: calc(var(--fab-size) + var(--fab-edge) + 10px);
+}
+/* Rolagem que termina perto dos FABs: o último item consegue subir acima deles
+   (e acima do joystick/pulo da página Roblox) */
+/* Faixa direita reservada aos FABs enquanto o conteúdo (max-w-7xl = 80rem)
+   chega perto da borda direita */
+.fab-safe-right {
+  padding-right: max(1rem, calc(var(--fab-gutter) - max(0px, (100vw - 80rem) / 2))) !important;
+}
+@media (max-width: 1023.98px) {
+  .fab-safe-bottom {
+    padding-bottom: calc(var(--fab-size) * 2 + var(--fab-gap) + var(--fab-edge) + 24px) !important;
+  }
+}
+@media (min-width: 640px) {
+  :root {
+    --fab-size: 56px;
+    --fab-edge: 20px;
+    --fab-gap: 16px;
+  }
+}
+
 /* Global resets to prevent horizontal scroll and ensure consistent box model */
 *,
 *::before,

@@ -7,8 +7,16 @@
   let isVisible = true;
   let isStaggerOpen = false;
   let isExploded = false;
-  let voxelOffset = 6;
-  let voxelSize = 5;
+  /** Slide da Home: a caixa tem altura fixa, então escala também pela altura. */
+  export let fit = false;
+
+  // Tudo escala a partir de uma unidade --s (= tamanho de um ícone), calculada
+  // pelo tamanho REAL da caixa (não da janela): nada transborda nem é cortado.
+  let root;
+  let unit = 60;
+  $: voxelSize = Math.max(2, Math.round(unit / 12));
+  $: voxelOffset = Math.max(3, Math.round(unit / 10));
+  $: maxSlide = unit * 0.97; // curso do gear dentro do trilho
 
   // Wait 1.5s then respawn ghost
   $: if (!isVisible) {
@@ -17,24 +25,22 @@
     }, 1500);
   }
 
-  // Handle window resize for voxelOffset
-  function handleResize() {
-    if (window.innerWidth <= 400) {
-      voxelOffset = 4;
-      voxelSize = 3;
-    } else if (window.innerWidth <= 600) {
-      voxelOffset = 5;
-      voxelSize = 4;
-    } else {
-      voxelOffset = 6;
-      voxelSize = 5;
-    }
+  function measure() {
+    if (!root) return;
+    const w = root.clientWidth;
+    const h = fit ? root.parentElement.clientHeight : Infinity;
+    if (!w) return;
+    // largura: 3 ícones + toggle(1.5) + 3 gaps(0.4) + laterais ≈ 6.6 unidades
+    // altura: padding + 3 linhas (1 + 1.17 + 0.87) + gaps + folga do wobble ≈ 4.9 unidades
+    unit = Math.round(Math.max(22, Math.min(60, w / 6.6, h / 4.9)));
   }
 
   onMount(() => {
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    if (fit) ro.observe(root.parentElement);
+    return () => ro.disconnect();
   });
 
   import VoxelCube from "./VoxelCube.svelte";
@@ -58,9 +64,8 @@
     if (!isDragging) return;
     let dx = e.clientX - startX;
     let newX = startSliderX + dx;
-    // clamp between -60 and 60 roughly
-    if (newX < -60) newX = -60;
-    if (newX > 60) newX = 60;
+    if (newX < -maxSlide) newX = -maxSlide;
+    if (newX > maxSlide) newX = maxSlide;
     sliderX.set(newX, { hard: true });
   }
 
@@ -100,10 +105,10 @@
 
   // Derived styling for the slider
   $: sliderColor = $sliderX < 0 
-    ? interpolateColor("#7700ff", "#ff0088", $sliderX / -60)
-    : interpolateColor("#7700ff", "#00ccff", $sliderX / 60);
+    ? interpolateColor("#7700ff", "#ff0088", Math.min(1, $sliderX / -maxSlide))
+    : interpolateColor("#7700ff", "#00ccff", Math.min(1, $sliderX / maxSlide));
 
-  $: sliderRotate = ($sliderX / 60) * 180;
+  $: sliderRotate = ($sliderX / maxSlide) * 180;
 
   // Simple hex interpolator
   function interpolateColor(c1, c2, factor) {
@@ -122,7 +127,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </svelte:head>
 
-<div class="web-interativa-root">
+<div class="web-interativa-root" bind:this={root} style="--s: {unit}px">
   <div class="container">
     <div class="buttons-grid">
       <!-- 1. Hover, Tap, Rotate -->
@@ -225,28 +230,28 @@
 
 <style>
   .web-interativa-root {
-    --container-gap: 24px;
-    --shape-size: 60px;
-    --shape-border-radius: 16px;
-    --shape-font-size: 24px;
-    --toggle-w: 90px;
-    --toggle-h: 46px;
-    --toggle-handle-size: 38px;
-    --exit-size: 70px;
-    --stagger-item-size: 40px;
-    --stagger-top: -60px;
-    --stagger-gap: 16px;
-    --drag-track-w: 160px;
-    --drag-track-h: 52px;
-    --gear-size: 44px;
-    --voxel-size: 5px;
-    --voxel-translate: 2.5px;
+    --container-gap: calc(var(--s) * 0.4);
+    --shape-size: var(--s);
+    --shape-border-radius: calc(var(--s) * 0.27);
+    --shape-font-size: calc(var(--s) * 0.4);
+    --toggle-w: calc(var(--s) * 1.5);
+    --toggle-h: calc(var(--s) * 0.77);
+    --toggle-handle-size: calc(var(--s) * 0.63);
+    --exit-size: calc(var(--s) * 1.17);
+    --stagger-item-size: calc(var(--s) * 0.67);
+    --stagger-top: calc(var(--s) * -1);
+    --stagger-gap: calc(var(--s) * 0.27);
+    --drag-track-w: calc(var(--s) * 2.67);
+    --drag-track-h: calc(var(--s) * 0.87);
+    --gear-size: calc(var(--s) * 0.73);
+    --voxel-size: calc(var(--s) / 12);
+    --voxel-translate: calc(var(--s) / 24);
 
-    /* Padding and animation offset variables to prevent clipped content */
-    --container-padding-top: 32px;
-    --container-padding-bottom: 20px;
-    --container-padding-side: 20px;
-    --wobble-translate: -20px;
+    /* Folga do topo para o "wobble" do sino e o menu escalonado não serem cortados */
+    --container-padding-top: calc(var(--s) * 0.53);
+    --container-padding-bottom: calc(var(--s) * 0.33);
+    --container-padding-side: calc(var(--s) * 0.33);
+    --wobble-translate: calc(var(--s) * -0.33);
 
     width: 100%;
     height: 100%;
@@ -255,58 +260,6 @@
     align-items: center;
     overflow: hidden;
     box-sizing: border-box;
-  }
-
-  @media (max-width: 600px) {
-    .web-interativa-root {
-      --container-gap: 16px;
-      --shape-size: 44px;
-      --shape-border-radius: 12px;
-      --shape-font-size: 18px;
-      --toggle-w: 72px;
-      --toggle-h: 38px;
-      --toggle-handle-size: 30px;
-      --exit-size: 55px;
-      --stagger-item-size: 32px;
-      --stagger-top: -50px;
-      --stagger-gap: 10px;
-      --drag-track-w: 130px;
-      --drag-track-h: 44px;
-      --gear-size: 36px;
-      --voxel-size: 4px;
-      --voxel-translate: 2px;
-
-      --container-padding-top: 24px;
-      --container-padding-bottom: 16px;
-      --container-padding-side: 16px;
-      --wobble-translate: -15px;
-    }
-  }
-
-  @media (max-width: 400px) {
-    .web-interativa-root {
-      --container-gap: 10px;
-      --shape-size: 34px;
-      --shape-border-radius: 8px;
-      --shape-font-size: 14px;
-      --toggle-w: 58px;
-      --toggle-h: 30px;
-      --toggle-handle-size: 24px;
-      --exit-size: 42px;
-      --stagger-item-size: 26px;
-      --stagger-top: -42px;
-      --stagger-gap: 8px;
-      --drag-track-w: 100px;
-      --drag-track-h: 34px;
-      --gear-size: 28px;
-      --voxel-size: 3px;
-      --voxel-translate: 1.5px;
-
-      --container-padding-top: 20px;
-      --container-padding-bottom: 12px;
-      --container-padding-side: 12px;
-      --wobble-translate: -10px;
-    }
   }
 
   .container {
@@ -334,17 +287,6 @@
   .flex-break {
     flex-basis: 100%;
     height: 0;
-  }
-
-  @media (max-width: 600px) {
-    .buttons-grid {
-      display: grid;
-      grid-template-columns: repeat(4, auto);
-      grid-template-rows: repeat(2, auto);
-    }
-    .flex-break {
-      display: none;
-    }
   }
 
   .shape {

@@ -164,4 +164,4 @@
   });
 </script>
 
-<canvas bind:this={canvas} style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 250px; height: 250px; pointer-events: none; z-index: 10; display: block;"></canvas>
+<canvas bind:this={canvas} style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: calc(var(--s, 60px) * 3.6); height: calc(var(--s, 60px) * 3.6); pointer-events: none; z-index: 10; display: block;"></canvas>

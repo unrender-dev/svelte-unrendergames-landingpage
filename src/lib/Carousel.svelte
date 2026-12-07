@@ -185,12 +185,13 @@
                         ></video>
                     {/if}
 
-                    <!-- Label Overlay -->
+                    <!-- Legenda: no hover (mouse) ou sempre visível em telas de toque
+                         (exceto vídeo: cobriria os controles e o YouTube já mostra o título) -->
                     <div
-                        class="absolute bottom-0 left-0 right-0 bg-black/60 backdrop-blur-sm p-4 text-white transform translate-y-full group-hover:translate-y-0 transition-transform duration-300"
+                        class="absolute bottom-0 left-0 right-0 bg-black/60 backdrop-blur-sm p-2 sm:p-4 text-white transform translate-y-full group-hover:translate-y-0 transition-transform duration-300 {slide.type !== 'video' ? 'touch-show' : ''}"
                     >
                         <p
-                            class="text-center font-semibold text-sm md:text-base"
+                            class="text-center font-semibold text-xs sm:text-sm md:text-base leading-snug"
                         >
                             {slide.label}
                         </p>
@@ -202,7 +203,7 @@
 
     <!-- Controls -->
     <button
-        class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 focus:outline-none focus:ring-2 focus:ring-white"
+        class="carousel-ctrl absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white w-11 h-11 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-300 focus:outline-none focus:ring-2 focus:ring-white"
         on:click={prevSlide}
         aria-label="Previous slide"
     >
@@ -210,7 +211,7 @@
     </button>
 
     <button
-        class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 focus:outline-none focus:ring-2 focus:ring-white"
+        class="carousel-ctrl absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white w-11 h-11 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-300 focus:outline-none focus:ring-2 focus:ring-white"
         on:click={nextSlide}
         aria-label="Next slide"
     >
@@ -219,7 +220,7 @@
 
     <!-- Indicators -->
     <div
-        class="absolute bottom-16 left-1/2 -translate-x-1/2 flex space-x-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+        class="carousel-ctrl absolute bottom-12 sm:bottom-16 left-1/2 -translate-x-1/2 flex space-x-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
     >
         {#each slides as _, index}
             <button
@@ -238,5 +239,14 @@
     /* Ensure iframe covers the container */
     iframe {
         border: none;
+    }
+    /* Telas sem hover (toque): nada pode ficar escondido atrás do hover */
+    @media (hover: none) {
+        .touch-show {
+            transform: none;
+        }
+        .carousel-ctrl {
+            opacity: 1;
+        }
     }
 </style>

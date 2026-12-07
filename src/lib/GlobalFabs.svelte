@@ -40,29 +40,57 @@
         ></i>
     </button>
 {:else}
-    <!-- For all other pages, use bottom right FABs -->
-    <!-- Positioned to avoid overlap with centered carousel nav controls -->
-    <a
-        href={zap}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="fixed bottom-16 sm:bottom-20 md:bottom-24 right-3 z-[99] p-3 sm:p-4 rounded-full bg-green-500 text-white hover:bg-green-600 transition-all active:scale-95 shadow-lg shadow-green-500/30"
-        aria-label="Falar no WhatsApp"
-        title="Falar no WhatsApp"
-    >
-        <i
-            class="fab fa-whatsapp no-pixel text-lg sm:text-2xl w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center"
-        ></i>
-    </a>
+    <!-- Demais páginas: coluna fixa no canto inferior direito, com espaçamento
+         constante entre os dois (tamanhos em global.css: --fab-size/--fab-gap) -->
+    <div class="fab-stack">
+        <a
+            href={zap}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="fab-btn bg-green-500 hover:bg-green-600 shadow-green-500/30 focus-visible:ring-green-300"
+            aria-label="Falar no WhatsApp"
+            title="Falar no WhatsApp"
+        >
+            <i class="fab fa-whatsapp no-pixel text-xl sm:text-2xl" aria-hidden="true"></i>
+        </a>
 
-    <button
-        class="fixed bottom-3 sm:bottom-5 md:bottom-6 right-3 z-[99] p-3 sm:p-4 rounded-full bg-gradient-to-r from-orange-500 to-red-600 text-white hover:opacity-90 transition-all active:scale-95 shadow-lg shadow-orange-500/30"
-        on:click={() => portfolioModalState.set({ isOpen: true, activeTab: "jogos" })}
-        aria-label="Ver Portfólio"
-        title="Ver Portfólio"
-    >
-        <i
-            class="fas fa-briefcase no-pixel text-lg sm:text-2xl w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center"
-        ></i>
-    </button>
+        <button
+            class="fab-btn bg-gradient-to-r from-orange-500 to-red-600 hover:opacity-90 shadow-orange-500/30 focus-visible:ring-orange-300"
+            on:click={() => portfolioModalState.set({ isOpen: true, activeTab: "jogos" })}
+            aria-label="Ver Portfólio"
+            title="Ver Portfólio"
+        >
+            <i class="fas fa-briefcase no-pixel text-lg sm:text-2xl" aria-hidden="true"></i>
+        </button>
+    </div>
 {/if}
+
+<style>
+    .fab-stack {
+        position: fixed;
+        right: var(--fab-edge);
+        bottom: var(--fab-edge);
+        z-index: 99;
+        display: flex;
+        flex-direction: column;
+        gap: var(--fab-gap);
+    }
+    .fab-btn {
+        width: var(--fab-size);
+        height: var(--fab-size);
+        border-radius: 9999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        box-shadow: 0 10px 15px -3px var(--tw-shadow-color, rgba(0, 0, 0, 0.3));
+        transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+        outline: none;
+    }
+    .fab-btn:active {
+        transform: scale(0.95);
+    }
+    .fab-btn:focus-visible {
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85);
+    }
+</style>
