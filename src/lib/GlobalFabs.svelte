@@ -9,7 +9,7 @@
     // WhatsApp = Link Rastreável do SGA Ctrl+B (conversa cai no Atendimento com a origem).
     let montado = false;
     onMount(() => (montado = true));
-    $: zapAntigo = $page.data.tenant?.whatsapp ? `https://wa.me/${$page.data.tenant.whatsapp.replace(/\D/g, '')}` : ($page.data.tenant?.phone ? `https://wa.me/${$page.data.tenant.phone.replace(/\D/g, '')}` : "https://wa.me/5565999207154");
+    $: zapAntigo = $page.data.tenant?.whatsapp ? `https://wa.me/${$page.data.tenant.whatsapp.replace(/\D/g, '')}` : ($page.data.tenant?.phone ? `https://wa.me/${$page.data.tenant.phone.replace(/\D/g, '')}` : "https://wa.me/5565981003557");
     $: zap = montado ? whatsappComVisitante($page.data.sga, zapAntigo) : ($page.data.sga?.whatsapp || zapAntigo);
     $: isJogosPage = pathname === "/jogos" || pathname === "/jogos/";
 </script>

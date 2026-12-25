@@ -58,7 +58,7 @@
     function getWhatsAppUrl(product, customMsg = null) {
         const phone = $page.data?.tenant?.whatsapp
             ? $page.data.tenant.whatsapp.replace(/\D/g, "")
-            : ($page.data?.tenant?.phone ? $page.data.tenant.phone.replace(/\D/g, "") : "5565999207154");
+            : ($page.data?.tenant?.phone ? $page.data.tenant.phone.replace(/\D/g, "") : "5565981003557");
         
         if (customMsg) {
             return `https://wa.me/${phone}?text=${encodeURIComponent(customMsg)}`;

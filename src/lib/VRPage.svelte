@@ -88,7 +88,7 @@
   function getWhatsAppUrl(product) {
     const phone = $page.data.tenant?.whatsapp
       ? $page.data.tenant.whatsapp.replace(/\D/g, "")
-      : ($page.data.tenant?.phone ? $page.data.tenant.phone.replace(/\D/g, "") : "5565999207154");
+      : ($page.data.tenant?.phone ? $page.data.tenant.phone.replace(/\D/g, "") : "5565981003557");
     const text = encodeURIComponent(
       product?.whatsappMessage ||
         `Olá! Gostaria de saber mais sobre o kit de VR/Simulador "${product?.name}" para pronta entrega.`

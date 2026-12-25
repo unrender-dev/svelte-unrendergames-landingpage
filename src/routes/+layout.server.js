@@ -45,8 +45,8 @@ async function carregar() {
         (catalogoSga?.unidade
             ? {
                   name: catalogoSga.unidade.nome || 'Unrender Games',
-                  whatsapp: catalogoSga.whatsapp_e164 || '5565999207154',
-                  phone: catalogoSga.whatsapp_e164 || '5565999207154'
+                  whatsapp: catalogoSga.whatsapp_e164 || '5565981003557',
+                  phone: catalogoSga.whatsapp_e164 || '5565981003557'
               }
             : null);
 
