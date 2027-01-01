@@ -1,0 +1,9 @@
+{
+  "type": "compose",
+  "name": "games-unrender",
+  "compose_file": "docker-compose.yml",
+  "domains": [
+    { "domain": "games.unrender.pro", "proxy": "games_unrender:3000" },
+    { "domain": "unrendergames.gustavolara.pro", "proxy": "games_unrender:3000" }
+  ]
+}
